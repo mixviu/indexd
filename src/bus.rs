@@ -275,14 +275,7 @@ mod tests {
         });
         // The script reads MIX_* names, so it needs this tree's mix (built by
         // `cargo test -p mix`), not the host's gold MixOS mix.
-        let mix = std::env::var("MIX_TEST_MIX_EXE").unwrap_or_else(|_| {
-            let built = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/debug/mix");
-            if std::path::Path::new(built).is_file() {
-                built.into()
-            } else {
-                "/opt/mix/bin/mix".into()
-            }
-        });
+        let mix = super::test_binaries::binary("mix", env!("CARGO_MANIFEST_DIR"));
         let output = tokio::process::Command::new(mix)
             .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/bus_test.mix"))
             .env("MIX_NODED_URL", &url)
@@ -305,3 +298,7 @@ mod tests {
         println!("{}", String::from_utf8_lossy(&output.stdout));
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/lib/binaries.rs"]
+mod test_binaries;
