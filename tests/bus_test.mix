@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT OR Apache-2.0
--- Copyright 2026 Mark Constable <mc@mixos.dev>
+-- Copyright 2026 Mark Constable <mc@mixviu.ai>
 -- Executed by bus::tests::native_contract on libs/test-broker. The Rust
 -- fixture seeds deterministic embedding-cache entries, never model weights.
 if env("MIX_TEST_INDEXD_BROKER") != "1" then
@@ -41,7 +41,7 @@ check(ok("indexd.delete", {ids:[$old,$new]}).deleted == 2, "delete")
 $observed = []
 for $row in [
   {text:"alpha",domain:"cosmix",observer:"cmm_cargo_clippy"},
-  {text:"beta",domain:"mixos",observer:"cmm_cargo_clippy"},
+  {text:"beta",domain:"mix",observer:"cmm_cargo_clippy"},
   {text:"changed",domain:"cosmix",observer:"other_observer"},
   {text:"retained",domain:"cosmix",observer:"cmm_cargo_clippy"}
 ]

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Copyright 2026 Mark Constable <mc@mixos.dev>
+// Copyright 2026 Mark Constable <mc@mixviu.ai>
 //! One connection, one local Bus call and flushed response per NDJSON request.
 use ::bus::native_client::NodedClient;
 use anyhow::Result;

@@ -2,5 +2,5 @@
 search_query: Where are the semantic indexing contracts?
 search_document: ## Journal — UTF-8 naïve café; 日本語; 🦀
 fn main() { println!("hello"); } // rust-doc
-/home/user/.mix/_journal/2026-10-20-index.md and ~/Projects/mixos
+/home/user/.mix/_journal/2026-10-20-index.md and ~/Projects/mix
 white   space	tabs

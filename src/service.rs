@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Copyright 2026 Mark Constable <mc@mixos.dev>
+// Copyright 2026 Mark Constable <mc@mixviu.ai>
 // Ported from the predecessor indexd's src/main.rs.
 
 use crate::*;
@@ -1244,7 +1244,7 @@ mod tests {
     async fn superseded_filter_precedes_top_k_and_retrieval_count_increments() {
         let (engine, dir) = engine("superseded-search");
         let old = seed(&engine, "old", "{}", 0.0).await;
-        let active = seed(&engine, "active", r#"{"domain":"mixos"}"#, 1.0).await;
+        let active = seed(&engine, "active", r#"{"domain":"mix"}"#, 1.0).await;
         let other = seed(&engine, "other", r#"{"domain":"other"}"#, 0.5).await;
         assert_eq!(
             engine
@@ -1253,7 +1253,7 @@ mod tests {
             1
         );
         cache(&engine, "query", "search_query: ", 0.0).await;
-        let response = engine.search(json!({"query":"query", "limit":1, "metadata_filter":[{"field":"domain","op":"eq","value":"mixos"}]})).await;
+        let response = engine.search(json!({"query":"query", "limit":1, "metadata_filter":[{"field":"domain","op":"eq","value":"mix"}]})).await;
         assert_eq!(response["results"].as_array().unwrap().len(), 1);
         assert_eq!(response["results"][0]["id"], active);
         assert!(response["results"][0]["metadata"].is_string());
@@ -1286,7 +1286,7 @@ mod tests {
     #[tokio::test]
     async fn json_commands_keep_metadata_strings_and_do_not_require_a_model_for_reads() {
         let (engine, dir) = engine("json-contract");
-        let metadata = r#"{"path":"/srv/project/a.md","section":"A","domain":"mixos","type":"doc","date":"2026-10-20"}"#;
+        let metadata = r#"{"path":"/srv/project/a.md","section":"A","domain":"mix","type":"doc","date":"2026-10-20"}"#;
         cache(&engine, "text", "search_document: ", 0.0).await;
         let stored = engine
             .store(json!({"texts":["text"], "metadata":[metadata]}))

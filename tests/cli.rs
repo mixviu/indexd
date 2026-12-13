@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Copyright 2026 Mark Constable <mc@mixos.dev>
+// Copyright 2026 Mark Constable <mc@mixviu.ai>
 //! Real CLI processes, real broker and stdin/stdout pipes. No model is loaded.
 use serde_json::{Value, json};
 use std::{process::Stdio, time::Duration};

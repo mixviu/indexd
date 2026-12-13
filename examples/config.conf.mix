@@ -8,7 +8,7 @@ service: {
   idle_timeout_secs: 300
 }
 domains: {map: {
-  "/home/user/Projects/mixos": "mixos",
+  "/home/user/Projects/mix": "mix",
   "/home/user/.mix": "mix",
   "/home/user/.ns": "ns",
   "/home/user/.mc": "mc"

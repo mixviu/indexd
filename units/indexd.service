@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-# Copyright 2026 Mark Constable <mc@mixos.dev>
+# Copyright 2026 Mark Constable <mc@mixviu.ai>
 [Unit]
 RequiresMountsFor=@{var}/indexd
 Description=MixViu semantic index service
-Documentation=https://mixos.dev/indexd/
+Documentation=https://mixviu.ai/indexd/
 After=noded.service
 Wants=noded.service
 StartLimitIntervalSec=10min

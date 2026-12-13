@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Copyright 2026 Mark Constable <mc@mixos.dev>
+// Copyright 2026 Mark Constable <mc@mixviu.ai>
 fn main() {
     buildinfo::emit();
     println!("cargo:rerun-if-env-changed=MIX_TEST_INDEXD_TOKENIZER");

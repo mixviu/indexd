@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Copyright 2026 Mark Constable <mc@mixos.dev>
+// Copyright 2026 Mark Constable <mc@mixviu.ai>
 //! Local semantic indexing engine. The transport is added separately.
 //! Uses the system allocator so idle model unload can return pages to the OS.
 
