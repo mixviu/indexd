@@ -259,20 +259,21 @@ mod tests {
     use crate::test_support::temp_dir;
     #[test]
     fn system_none_when_dir_empty() {
-        let dir = temp_dir("empty");
-        assert!(load_system_config(&dir).unwrap().is_none());
-        let _ = std::fs::remove_dir_all(&dir);
+        let temp = temp_dir("empty");
+        let dir = temp.path();
+        assert!(load_system_config(dir).unwrap().is_none());
     }
 
     #[test]
     fn system_reads_conf_mix() {
-        let dir = temp_dir("prefer");
+        let temp = temp_dir("prefer");
+        let dir = temp.path();
         std::fs::write(
             dir.join("config.conf.mix"),
             "schema_version: 7\nservice: { model_dir: \"/srv/model\" }\n",
         )
         .unwrap();
-        let (path, cfg) = load_system_config(&dir).unwrap().expect("some");
+        let (path, cfg) = load_system_config(dir).unwrap().expect("some");
         assert_eq!(path, dir.join("config.conf.mix"));
         assert_eq!(cfg.schema_version, 7);
         assert_eq!(cfg.service.model_dir, "/srv/model");
@@ -283,7 +284,6 @@ mod tests {
         assert_eq!(cfg.service.max_prefix_bytes, 4096);
         assert_eq!(cfg.service.max_response_bytes, BUS_BODY_LIMIT);
         assert_eq!(cfg.service.background_retry_max_attempts, 5);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -302,24 +302,24 @@ mod tests {
     fn system_legacy_toml_is_ignored() {
         // C11: the TOML fallback is gone. A lone legacy config.toml is
         // never read — resolution reports "no config" (None).
-        let dir = temp_dir("legacy");
+        let temp = temp_dir("legacy");
+        let dir = temp.path();
         std::fs::write(
             dir.join("config.toml"),
             "schema_version = 3\n[service]\nmodel_dir = \"/run/legacy.sock\"\n",
         )
         .unwrap();
-        assert!(load_system_config(&dir).unwrap().is_none());
+        assert!(load_system_config(dir).unwrap().is_none());
         assert!(!dir.join("config.conf.mix").exists());
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn system_bad_conf_mix_is_hard_error() {
-        let dir = temp_dir("badparse");
+        let temp = temp_dir("badparse");
+        let dir = temp.path();
         // An unparseable .conf.mix must hard-fail.
         std::fs::write(dir.join("config.conf.mix"), "schema_version: $oops\n").unwrap();
-        assert!(load_system_config(&dir).is_err());
-        let _ = std::fs::remove_dir_all(&dir);
+        assert!(load_system_config(dir).is_err());
     }
 }
 
@@ -352,7 +352,8 @@ mod path_tests {
 
     #[test]
     fn validation_follows_model_symlinks_and_rejects_relative_domains() {
-        let dir = temp_dir("validate");
+        let temp = temp_dir("validate");
+        let dir = temp.path();
         let mut cfg = Config::default();
         cfg.service.model_dir = dir.join("snapshot").to_string_lossy().into_owned();
         assert!(
@@ -376,7 +377,6 @@ mod path_tests {
         );
         std::fs::remove_file(dir.join("blob")).unwrap();
         assert!(cfg.validate().is_err(), "broken symlinks must fail");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -412,30 +412,30 @@ mod path_tests {
 
     #[test]
     fn explicit_config_path_is_literal() {
-        let dir = temp_dir("literal-config");
+        let temp = temp_dir("literal-config");
+        let dir = temp.path();
         std::fs::create_dir(dir.join("~")).unwrap();
         let path = dir.join("~/config.conf.mix");
         std::fs::write(&path, "schema_version: 7\n").unwrap();
         let (loaded, cfg) = load_indexd_config(Some(&path)).unwrap();
         assert_eq!(loaded, path);
         assert_eq!(cfg.schema_version, 7);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn snapshot_resolution_requires_one_directory() {
-        let dir = temp_dir("snapshots");
-        assert_eq!(resolve_snapshot(&dir), dir);
+        let temp = temp_dir("snapshots");
+        let dir = temp.path();
+        assert_eq!(resolve_snapshot(dir), dir);
         std::fs::create_dir(dir.join("rev-a")).unwrap();
         std::fs::write(dir.join("not-a-snapshot"), "x").unwrap();
-        assert_eq!(resolve_snapshot(&dir), dir.join("rev-a"));
+        assert_eq!(resolve_snapshot(dir), dir.join("rev-a"));
         std::fs::create_dir(dir.join("rev-b")).unwrap();
         assert_eq!(
-            resolve_snapshot(&dir),
+            resolve_snapshot(dir),
             dir,
             "ambiguous snapshots require explicit model_dir"
         );
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

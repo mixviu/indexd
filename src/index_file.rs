@@ -606,7 +606,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn fifo_open_is_nonblocking_and_rejected() {
-        let dir = temp_dir("fifo");
+        let temp = temp_dir("fifo");
+        let dir = temp.path();
         let fifo = dir.join("input.fifo");
         assert!(
             std::process::Command::new("mkfifo")
@@ -619,7 +620,6 @@ mod tests {
         let error = read_file_bounded(&fifo, 1024).unwrap_err();
         assert!(error.contains("not a regular file"), "{error}");
         assert!(started.elapsed() < Duration::from_secs(1));
-        let _ = std::fs::remove_dir_all(&dir);
     }
     #[test]
     fn split_oversized_passthrough_when_fits() {
@@ -707,7 +707,8 @@ mod tests {
 
     #[test]
     fn bounded_file_read_uses_open_handle_and_rejects_oversize() {
-        let dir = temp_dir("bounded-read");
+        let temp = temp_dir("bounded-read");
+        let dir = temp.path();
         let path = dir.join("doc.md");
         let replacement = dir.join("replacement.md");
         std::fs::write(&path, "original").unwrap();
@@ -722,7 +723,6 @@ mod tests {
                 .unwrap_err()
                 .contains("max 8")
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -2,7 +2,6 @@
 // Copyright 2026 Mark Constable <mc@mixviu.ai>
 // Ported from the predecessor indexd's src/main.rs.
 
-use std::path::PathBuf;
 pub(crate) fn model_files(config: &crate::config::Config) {
     let dir = std::path::Path::new(&config.service.model_dir);
     std::fs::create_dir_all(dir).unwrap();
@@ -10,9 +9,9 @@ pub(crate) fn model_files(config: &crate::config::Config) {
         std::fs::write(dir.join(name), "invalid test model").unwrap();
     }
 }
-pub(crate) fn temp_dir(tag: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("indexd-cfg-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&d);
-    std::fs::create_dir_all(&d).unwrap();
-    d
+pub(crate) fn temp_dir(tag: &str) -> tempfile::TempDir {
+    tempfile::Builder::new()
+        .prefix(&format!("indexd-cfg-{tag}-"))
+        .tempdir()
+        .expect("create temporary test directory")
 }

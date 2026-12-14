@@ -855,7 +855,8 @@ mod tests {
     }
     #[test]
     fn f16_safetensor_conversion_preserves_embedding_cosine() {
-        let dir = temp_dir("f16-conversion");
+        let temp = temp_dir("f16-conversion");
+        let dir = temp.path();
         let source = dir.join("model.safetensors");
         let values = vec![0.125f32, -1.75, 2.345_678, 0.000_123];
         let tensor = Tensor::from_vec(values, (4,), &Device::Cpu).unwrap();
@@ -883,12 +884,12 @@ mod tests {
         let norm_a: f32 = direct.iter().map(|v| v * v).sum::<f32>().sqrt();
         let norm_b: f32 = got.iter().map(|v| v * v).sum::<f32>().sqrt();
         assert!(dot / (norm_a * norm_b) >= 0.999);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn f16_conversion_cleans_tmp_and_replaces_invalid_target() {
-        let dir = temp_dir("f16-recovery");
+        let temp = temp_dir("f16-recovery");
+        let dir = temp.path();
         let source = dir.join("model.safetensors");
         let tensor = Tensor::from_vec(vec![1.0f32, 2.0], (2,), &Device::Cpu).unwrap();
         let mut tensors = HashMap::new();
@@ -903,6 +904,5 @@ mod tests {
         assert_eq!(converted, target);
         assert!(!stale.exists());
         validate_f16_weights(&source, &target).unwrap();
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

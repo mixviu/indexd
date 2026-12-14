@@ -1168,13 +1168,14 @@ mod tests {
     use crate::test_support::temp_dir;
     use serde_json::json;
 
-    fn engine(tag: &str) -> (Engine, PathBuf) {
-        let dir = temp_dir(tag);
+    fn engine(tag: &str) -> (tempfile::TempDir, Engine) {
+        let temp = temp_dir(tag);
+        let dir = temp.path();
         let mut config = Config::default();
         config.service.vectors_db = dir.join("vectors.db").to_string_lossy().into_owned();
         config.service.model_dir = dir.join("no-model").to_string_lossy().into_owned();
         crate::test_support::model_files(&config);
-        (Engine::open(config).unwrap(), dir)
+        (temp, Engine::open(config).unwrap())
     }
 
     async fn cache(engine: &Engine, text: &str, prefix: &str, value: f32) {
@@ -1188,7 +1189,7 @@ mod tests {
 
     #[tokio::test]
     async fn index_file_rejects_tilde_even_with_content() {
-        let (engine, dir) = engine("tilde");
+        let (_dir, engine) = engine("tilde");
         let reply = engine
             .index_file(json!({"path":"~/doc.md", "content":""}))
             .await;
@@ -1201,12 +1202,11 @@ mod tests {
             .await;
         assert_eq!(queued, reply, "background must reject before acknowledging");
         drop(engine);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]
     async fn tokenizer_loading_lock_does_not_block_stats_and_failures_have_cooldown() {
-        let (engine, dir) = engine("tokenizer-cooldown");
+        let (_dir, engine) = engine("tokenizer-cooldown");
         let held = engine.state.chunk_tokenizer.lock().await;
         let stats = tokio::time::timeout(Duration::from_secs(1), engine.stats(json!({})))
             .await
@@ -1219,7 +1219,6 @@ mod tests {
         let second = chunk_tokenizer(&engine.state).await.err().unwrap();
         assert_eq!(first, second, "failed load is memoised during cooldown");
         drop(engine);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     async fn seed(engine: &Engine, text: &str, metadata: &str, value: f32) -> i64 {
@@ -1242,7 +1241,7 @@ mod tests {
 
     #[tokio::test]
     async fn superseded_filter_precedes_top_k_and_retrieval_count_increments() {
-        let (engine, dir) = engine("superseded-search");
+        let (_dir, engine) = engine("superseded-search");
         let old = seed(&engine, "old", "{}", 0.0).await;
         let active = seed(&engine, "active", r#"{"domain":"mix"}"#, 1.0).await;
         let other = seed(&engine, "other", r#"{"domain":"other"}"#, 0.5).await;
@@ -1280,12 +1279,11 @@ mod tests {
         assert_eq!(counts, [(old, 0), (active, 2), (other, 2)]);
         drop(state);
         drop(engine);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]
     async fn json_commands_keep_metadata_strings_and_do_not_require_a_model_for_reads() {
-        let (engine, dir) = engine("json-contract");
+        let (_dir, engine) = engine("json-contract");
         let metadata = r#"{"path":"/srv/project/a.md","section":"A","domain":"mix","type":"doc","date":"2026-10-20"}"#;
         cache(&engine, "text", "search_document: ", 0.0).await;
         let stored = engine
@@ -1341,12 +1339,11 @@ mod tests {
         assert!(engine.store(json!({"texts":[],"metadata":[{}]})).await["error"].is_string());
         assert_eq!(engine.stats(json!({})).await["total_vectors"], 0);
         drop(engine);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]
     async fn index_file_keeps_old_chunks_if_new_chunks_fail() {
-        let (engine, dir) = engine("index-failure");
+        let (_dir, engine) = engine("index-failure");
         let metadata = r#"{"path":"/srv/project/file.md","date":"2026-10-20"}"#;
         let id = seed(&engine, "previous content", metadata, 0.0).await;
         let response = engine
@@ -1367,12 +1364,12 @@ mod tests {
         );
         assert_eq!(engine.list(json!({})).await["total"], 0);
         drop(engine);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]
     async fn index_file_replaces_old_chunks_after_all_sections_store() {
-        let dir = temp_dir("index-success");
+        let temp = temp_dir("index-success");
+        let dir = temp.path();
         let mut config = Config::default();
         config.service.vectors_db = dir.join("vectors.db").to_string_lossy().into_owned();
         config.service.model_dir = dir
@@ -1455,6 +1452,5 @@ mod tests {
         assert_eq!(engine.index_file(body).await["sections"], 2);
         assert_eq!(engine.list(json!({})).await, listed);
         drop(engine);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }
