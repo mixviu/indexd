@@ -20,6 +20,7 @@ Environment=MIX_VAR=@{var}
 Environment=MIX_NODE_CONFIG=@{etc}/node.conf.mix
 Environment=MALLOC_ARENA_MAX=2
 Environment=HOME=@{var}/indexd
+# The optional indexd archive installs this executable.
 ExecStart=@{prefix}/bin/indexd -c @{etc}/indexd/config.conf.mix serve
 WorkingDirectory=@{var}/indexd
 MemoryMax=2G

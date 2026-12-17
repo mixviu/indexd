@@ -1,13 +1,23 @@
 <!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 # indexd
 
-Local nomic-bert embeddings, SQLite vector storage and semantic retrieval.
-See the manual (manual not included in this source tree).
+Use the MixViu release installer to add indexd to a server or desktop
+profile with `mix install.mix --with-indexd`. Keep the same release and
+prefix options when upgrading. The overlay installs `bin/indexd` and
+the service, sysusers and tmpfiles templates under `share/mixviu/units`.
 
-The transport-independent `Engine` exposes JSON methods for all eleven commands.
-`indexd check-config` validates settings; `indexd serve` opens the store and
-exits with a notice until stage 4 adds the Bus loop. Neither loads model
-weights. Model loading uses a local `service.model_dir`, with no downloader.
+Render the templates with your node's prefix, configuration and state roots.
+Use `indexd.sysusers.conf` and `indexd.tmpfiles.conf` to create the service
+account and directories. Copy the example from
+`share/indexd/examples/config.conf.mix` to `indexd/config.conf.mix` under the
+configuration root, set the local model snapshot path and check it with
+`indexd -c /etc/mix/indexd/config.conf.mix check-config` (adjust the path for
+your node). Install and enable the rendered `indexd.service` once noded is
+configured for the service.
+
+Indexd provides local nomic-bert embeddings, SQLite vector storage and
+semantic retrieval. `indexd serve` opens the store and registers its commands
+on the Bus. Model loading uses a local snapshot at `service.model_dir`.
 
 Unit tests use synthetic weights and throwaway databases. The tokenizer parity
 test is ignored unless `MIX_TEST_INDEXD_TOKENIZER` is set when Cargo builds tests.

@@ -391,9 +391,10 @@ fn call_requires_offline_for_writes_and_always_refuses_background() {
 
 #[test]
 #[ignore = "slow: nightly"]
-fn slow_nightly_desktop_package_carries_indexd_and_owned_units() {
+fn slow_nightly_indexd_package_carries_standalone_binary_and_owned_units() {
     let mix = test_binaries::binary("mix", env!("CARGO_MANIFEST_DIR"));
     let output = std::process::Command::new(mix)
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .args([
             concat!(env!("CARGO_MANIFEST_DIR"), "/tests/package_test.mix"),
             env!("CARGO_BIN_EXE_indexd"),
