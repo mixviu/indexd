@@ -13,78 +13,10 @@ pub const BUS_SERVICE: &str = "indexd";
 
 pub fn command_manifest() -> &'static [CommandDescriptor] {
     static COMMANDS: std::sync::LazyLock<Vec<CommandDescriptor>> = std::sync::LazyLock::new(|| {
-        [
-            (
-                "indexd.embed",
-                vec!["texts", "prefix"],
-                "Embed text locally",
-                true,
-            ),
-            (
-                "indexd.store",
-                vec!["texts", "source", "metadata"],
-                "Store semantic chunks",
-                false,
-            ),
-            (
-                "indexd.search",
-                vec!["query", "limit", "source", "metadata_filter"],
-                "Search active chunks",
-                true,
-            ),
-            (
-                "indexd.update",
-                vec!["id", "content", "metadata"],
-                "Update a chunk",
-                false,
-            ),
-            (
-                "indexd.delete",
-                vec!["ids", "filter"],
-                "Delete chunks: optional ids and filter, at least one non-empty",
-                false,
-            ),
-            (
-                "indexd.list",
-                vec!["source", "limit", "offset"],
-                "List chunks",
-                true,
-            ),
-            (
-                "indexd.feedback",
-                vec!["id", "useful"],
-                "Record retrieval feedback",
-                false,
-            ),
-            (
-                "indexd.supersede",
-                vec!["old_id", "new_id", "reason"],
-                "Supersede a chunk",
-                false,
-            ),
-            (
-                "indexd.stale",
-                vec![
-                    "never_retrieved_age_days",
-                    "low_value_min_retrievals",
-                    "long_dormant_days",
-                    "per_bucket_limit",
-                    "source",
-                ],
-                "Find stale chunks",
-                true,
-            ),
-            ("indexd.stats", vec![], "Read index statistics", true),
-            (
-                "indexd.index_file",
-                vec!["path", "content", "source", "domain", "background"],
-                "Index markdown sections",
-                false,
-            ),
-        ]
-        .into_iter()
-        .map(|(name, args, help, read_only)| CommandDescriptor::new(name, &args, help, read_only))
-        .collect()
+        crate::commands::COMMANDS
+            .iter()
+            .map(|&(name, args, help, read_only)| CommandDescriptor::new(name, args, help, read_only))
+            .collect()
     });
     &COMMANDS
 }
@@ -273,32 +205,93 @@ mod tests {
             serve_client(engine, client.clone(), &mut stop_rx).await;
             client.close().await;
         });
-        // The script reads MIX_* names, so it needs this tree's mix (built by
-        // `cargo test -p mix`), not the host's gold Mix mix.
-        let mix = super::test_binaries::binary("mix", env!("CARGO_MANIFEST_DIR"));
-        let output = tokio::process::Command::new(mix)
-            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/bus_test.mix"))
-            .env("MIX_NODED_URL", &url)
-            .env("MIX_NODE_CONFIG", root.path().join("no-node.conf.mix"))
-            .env("MIX_RUN", root.path().join("run"))
-            .env_remove("MIX_BUS_SOCKET")
-            .env_remove("MIX_SESSION_FD")
-            .env("MIX_TEST_INDEXD_BROKER", "1")
-            .output()
-            .await
-            .unwrap();
+        use serde_json::{Value, json};
+
+        let caller = NodedClient::connect_anonymous(&url).await.unwrap();
+        async fn call(caller: &NodedClient, command: &str, body: Value) -> (u8, Value) {
+            let (rc, body, _) = caller
+                .call_with_headers_raw(
+                    BUS_SERVICE,
+                    &format!("indexd.{command}"),
+                    &Default::default(),
+                    &body.to_string(),
+                )
+                .await
+                .unwrap();
+            (rc, serde_json::from_str(&body).unwrap())
+        }
+        macro_rules! ok {
+            ($command:literal, $body:expr) => {{
+                let (rc, body) = call(&caller, $command, $body).await;
+                assert_eq!(rc, 0, "{}: {body}", $command);
+                body
+            }};
+        }
+
+        assert_eq!(ok!("stats", json!({"action":"stats"}))["total_vectors"], 0);
+        let meta = json!({"path":"/srv/project/a.md","domain":"test"}).to_string();
+        let stored = ok!("store", json!({"action":"store","texts":["alpha","beta"],"source":"doc","metadata":[meta,meta]}));
+        assert_eq!(stored["stored"], 2);
+        let old = stored["ids"][0].as_i64().unwrap();
+        let new = stored["ids"][1].as_i64().unwrap();
+        assert_eq!(ok!("search", json!({"query":"query","limit":10}))["results"].as_array().unwrap().len(), 2);
+        let listed = ok!("list", json!({"limit":10,"offset":0}));
+        assert_eq!(listed["total"], 2);
+        assert!(listed["items"][0]["metadata"].is_string());
+        let updated = ok!("update", json!({"id":old,"content":"changed","metadata":meta}));
+        assert_eq!(updated, json!({"updated":true,"re_embedded":true}));
+        assert_eq!(ok!("feedback", json!({"id":old,"useful":true}))["feedback_score"], 1);
+        assert_eq!(ok!("supersede", json!({"old_id":old,"new_id":new,"reason":"newer"}))["updated"], 1);
+        let active = ok!("search", json!({"query":"query","limit":10}));
+        assert_eq!(active["results"].as_array().unwrap().len(), 1);
+        assert_eq!(active["results"][0]["id"], new);
+        assert_eq!(ok!("stale", json!({}))["total_chunks"], 2);
+        assert_eq!(ok!("embed", json!({"texts":["alpha"]}))["embeddings"][0].as_array().unwrap().len(), 768);
+        assert_eq!(ok!("index_file", json!({"path":"/srv/project/empty.md","content":""}))["sections"], 0);
+        assert_eq!(ok!("delete", json!({"ids":[old,new]}))["deleted"], 2);
+
+        let mut observed = Vec::new();
+        for (text, domain, observer) in [
+            ("alpha", "example.org", "observer-a"),
+            ("beta", "example.net", "observer-a"),
+            ("changed", "example.org", "observer-b"),
+            ("retained", "example.org", "observer-a"),
+        ] {
+            let meta = json!({"observer":observer,"domain":domain,"tool":"cargo clippy","observed_at":"2026-05-01"}).to_string();
+            let stored = ok!("store", json!({"texts":[text],"source":"observation","metadata":[meta]}));
+            observed.push(stored["ids"][0].as_i64().unwrap());
+        }
+        let doc_meta = json!({"path":"/srv/project/example.md","domain":"example.org","observer":"observer-a"}).to_string();
+        let doc = ok!("store", json!({"texts":["alpha"],"source":"doc","metadata":[doc_meta]}))["ids"][0].as_i64().unwrap();
+        let purge = json!({
+            "ids": observed[..3],
+            "filter": [
+                {"field":"observer","op":"eq","value":"observer-a"},
+                {"field":"domain","op":"eq","value":"example.org"}
+            ]
+        });
+        assert_eq!(ok!("delete", purge.clone())["deleted"], 1);
+        assert_eq!(ok!("delete", purge)["deleted"], 0);
+        let remaining = ok!("list", json!({"source":"observation","limit":10}));
+        assert_eq!(remaining["items"].as_array().unwrap().len(), 3);
+        assert!(remaining["items"].as_array().unwrap().iter().all(|row| row["id"] != observed[0]));
+        let docs = ok!("list", json!({"source":"doc","limit":10}));
+        assert_eq!(docs["items"].as_array().unwrap().len(), 1);
+        assert_eq!(docs["items"][0]["id"], doc);
+        let matches = ok!("search", json!({"query":"query","source":"observation","limit":10}));
+        assert_eq!(matches["results"].as_array().unwrap().len(), 3);
+        assert!(matches["results"].as_array().unwrap().iter().all(|row| row["id"] != observed[0]));
+        assert_eq!(ok!("delete", json!({"ids":observed}))["deleted"], 3);
+        assert_eq!(ok!("delete", json!({"ids":[doc]}))["deleted"], 1);
+        let (rc, body) = call(&caller, "store", json!({"texts":["x"],"metadata":[{}]})).await;
+        assert_eq!(rc, 10);
+        assert!(body["error"].is_string());
+        let (rc, body) = call(&caller, "stats", json!({"action":"search"})).await;
+        assert_eq!(rc, 10);
+        assert!(body["error"].is_string());
+
+        caller.close().await;
         let _ = stop_tx.send(true);
         task.await.unwrap();
-        assert!(
-            output.status.success(),
-            "{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        println!("{}", String::from_utf8_lossy(&output.stdout));
     }
 }
-
-#[cfg(test)]
-#[path = "../../../tests/lib/binaries.rs"]
-mod test_binaries;

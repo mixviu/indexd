@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright 2026 Mark Constable <mc@mixviu.ai>
 //! Real CLI processes, real broker and stdin/stdout pipes. No model is loaded.
+#![cfg(feature = "mixviu")]
 use serde_json::{Value, json};
 use std::{process::Stdio, time::Duration};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -388,28 +389,3 @@ fn call_requires_offline_for_writes_and_always_refuses_background() {
         }
     }
 }
-
-#[test]
-#[ignore = "slow: nightly"]
-fn slow_nightly_indexd_package_carries_standalone_binary_and_owned_units() {
-    let mix = test_binaries::binary("mix", env!("CARGO_MANIFEST_DIR"));
-    let output = std::process::Command::new(mix)
-        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
-        .args([
-            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/package_test.mix"),
-            env!("CARGO_BIN_EXE_indexd"),
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    println!("{}", String::from_utf8_lossy(&output.stdout));
-}
-
-#[cfg(test)]
-#[path = "../../../tests/lib/binaries.rs"]
-mod test_binaries;

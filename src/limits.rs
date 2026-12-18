@@ -5,11 +5,16 @@
 use crate::*;
 
 /// Leave room for ABP routing headers and framing below both transport limits.
+#[cfg(feature = "mixviu")]
 pub const BUS_BODY_LIMIT: usize = if ::bus::MAX_MESSAGE_BYTES < ::bus::WS_MAX_FRAME_BYTES {
     ::bus::MAX_MESSAGE_BYTES
 } else {
     ::bus::WS_MAX_FRAME_BYTES
 } - 64 * 1024;
+
+// Same payload budget as the pinned Bus, independent of its transport crate.
+#[cfg(not(feature = "mixviu"))]
+pub const BUS_BODY_LIMIT: usize = 8 * 1024 * 1024 - 64 * 1024;
 
 pub(crate) const EMBEDDING_DIM: usize = 768;
 

@@ -837,6 +837,7 @@ macro_rules! commands {
 }
 
 impl Engine {
+    #[cfg(feature = "cli")]
     pub(crate) fn max_request_bytes(&self) -> usize {
         self.state.config.service.max_request_line_bytes
     }
@@ -857,9 +858,7 @@ impl Engine {
         bytes: usize,
     ) -> serde_json::Value {
         let action = command.strip_prefix("indexd.").unwrap_or(command);
-        if !crate::bus::command_manifest()
-            .iter()
-            .any(|v| v.name == format!("indexd.{action}"))
+        if !crate::commands::contains(action)
         {
             return serde_json::json!({"error": format!("unknown command: {command}")});
         }
