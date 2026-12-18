@@ -74,5 +74,7 @@ pub(crate) const COMMANDS: &[Command] = &[
 ];
 
 pub(crate) fn contains(action: &str) -> bool {
-    COMMANDS.iter().any(|(name, _, _, _)| name.strip_prefix("indexd.") == Some(action))
+    COMMANDS
+        .iter()
+        .any(|(name, _, _, _)| name.strip_prefix("indexd.") == Some(action))
 }

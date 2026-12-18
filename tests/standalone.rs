@@ -25,13 +25,19 @@ fn cli_indexes_directories_and_serves_ndjson() {
 
     let command = || {
         let mut command = Command::new(env!("CARGO_BIN_EXE_indexd"));
-        command.arg("--model-dir").arg(&model).env("XDG_DATA_HOME", &data);
+        command
+            .arg("--model-dir")
+            .arg(&model)
+            .env("XDG_DATA_HOME", &data);
         command
     };
     let config = command().arg("check-config").output().unwrap();
     assert!(config.status.success(), "{:?}", config);
     let settings: Value = serde_json::from_slice(&config.stdout).unwrap();
-    assert_eq!(settings["service"]["vectors_db"], json!(data.join("indexd/vectors.db")));
+    assert_eq!(
+        settings["service"]["vectors_db"],
+        json!(data.join("indexd/vectors.db"))
+    );
     assert!(!data.exists(), "check-config should not open the store");
 
     let added = command().arg("add").arg(&docs).output().unwrap();
@@ -64,6 +70,12 @@ fn cli_indexes_directories_and_serves_ndjson() {
     assert_eq!(replies[0]["id"], 1);
     assert_eq!(replies[0]["rc"], 0);
     assert_eq!(replies[0]["body"]["total_vectors"], 0);
-    assert_eq!(replies[1], json!({"id":2,"rc":10,"body":{"error":"request body must be an object"}}));
-    assert_eq!(replies[2], json!({"id":3,"rc":0,"body":{"items":[],"total":0}}));
+    assert_eq!(
+        replies[1],
+        json!({"id":2,"rc":10,"body":{"error":"request body must be an object"}})
+    );
+    assert_eq!(
+        replies[2],
+        json!({"id":3,"rc":0,"body":{"items":[],"total":0}})
+    );
 }

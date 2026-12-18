@@ -15,7 +15,9 @@ pub fn command_manifest() -> &'static [CommandDescriptor] {
     static COMMANDS: std::sync::LazyLock<Vec<CommandDescriptor>> = std::sync::LazyLock::new(|| {
         crate::commands::COMMANDS
             .iter()
-            .map(|&(name, args, help, read_only)| CommandDescriptor::new(name, args, help, read_only))
+            .map(|&(name, args, help, read_only)| {
+                CommandDescriptor::new(name, args, help, read_only)
+            })
             .collect()
     });
     &COMMANDS
@@ -230,24 +232,57 @@ mod tests {
 
         assert_eq!(ok!("stats", json!({"action":"stats"}))["total_vectors"], 0);
         let meta = json!({"path":"/srv/project/a.md","domain":"test"}).to_string();
-        let stored = ok!("store", json!({"action":"store","texts":["alpha","beta"],"source":"doc","metadata":[meta,meta]}));
+        let stored = ok!(
+            "store",
+            json!({"action":"store","texts":["alpha","beta"],"source":"doc","metadata":[meta,meta]})
+        );
         assert_eq!(stored["stored"], 2);
         let old = stored["ids"][0].as_i64().unwrap();
         let new = stored["ids"][1].as_i64().unwrap();
-        assert_eq!(ok!("search", json!({"query":"query","limit":10}))["results"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            ok!("search", json!({"query":"query","limit":10}))["results"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
         let listed = ok!("list", json!({"limit":10,"offset":0}));
         assert_eq!(listed["total"], 2);
         assert!(listed["items"][0]["metadata"].is_string());
-        let updated = ok!("update", json!({"id":old,"content":"changed","metadata":meta}));
+        let updated = ok!(
+            "update",
+            json!({"id":old,"content":"changed","metadata":meta})
+        );
         assert_eq!(updated, json!({"updated":true,"re_embedded":true}));
-        assert_eq!(ok!("feedback", json!({"id":old,"useful":true}))["feedback_score"], 1);
-        assert_eq!(ok!("supersede", json!({"old_id":old,"new_id":new,"reason":"newer"}))["updated"], 1);
+        assert_eq!(
+            ok!("feedback", json!({"id":old,"useful":true}))["feedback_score"],
+            1
+        );
+        assert_eq!(
+            ok!(
+                "supersede",
+                json!({"old_id":old,"new_id":new,"reason":"newer"})
+            )["updated"],
+            1
+        );
         let active = ok!("search", json!({"query":"query","limit":10}));
         assert_eq!(active["results"].as_array().unwrap().len(), 1);
         assert_eq!(active["results"][0]["id"], new);
         assert_eq!(ok!("stale", json!({}))["total_chunks"], 2);
-        assert_eq!(ok!("embed", json!({"texts":["alpha"]}))["embeddings"][0].as_array().unwrap().len(), 768);
-        assert_eq!(ok!("index_file", json!({"path":"/srv/project/empty.md","content":""}))["sections"], 0);
+        assert_eq!(
+            ok!("embed", json!({"texts":["alpha"]}))["embeddings"][0]
+                .as_array()
+                .unwrap()
+                .len(),
+            768
+        );
+        assert_eq!(
+            ok!(
+                "index_file",
+                json!({"path":"/srv/project/empty.md","content":""})
+            )["sections"],
+            0
+        );
         assert_eq!(ok!("delete", json!({"ids":[old,new]}))["deleted"], 2);
 
         let mut observed = Vec::new();
@@ -258,11 +293,19 @@ mod tests {
             ("retained", "example.org", "observer-a"),
         ] {
             let meta = json!({"observer":observer,"domain":domain,"tool":"cargo clippy","observed_at":"2026-05-01"}).to_string();
-            let stored = ok!("store", json!({"texts":[text],"source":"observation","metadata":[meta]}));
+            let stored = ok!(
+                "store",
+                json!({"texts":[text],"source":"observation","metadata":[meta]})
+            );
             observed.push(stored["ids"][0].as_i64().unwrap());
         }
         let doc_meta = json!({"path":"/srv/project/example.md","domain":"example.org","observer":"observer-a"}).to_string();
-        let doc = ok!("store", json!({"texts":["alpha"],"source":"doc","metadata":[doc_meta]}))["ids"][0].as_i64().unwrap();
+        let doc = ok!(
+            "store",
+            json!({"texts":["alpha"],"source":"doc","metadata":[doc_meta]})
+        )["ids"][0]
+            .as_i64()
+            .unwrap();
         let purge = json!({
             "ids": observed[..3],
             "filter": [
@@ -274,13 +317,28 @@ mod tests {
         assert_eq!(ok!("delete", purge)["deleted"], 0);
         let remaining = ok!("list", json!({"source":"observation","limit":10}));
         assert_eq!(remaining["items"].as_array().unwrap().len(), 3);
-        assert!(remaining["items"].as_array().unwrap().iter().all(|row| row["id"] != observed[0]));
+        assert!(
+            remaining["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|row| row["id"] != observed[0])
+        );
         let docs = ok!("list", json!({"source":"doc","limit":10}));
         assert_eq!(docs["items"].as_array().unwrap().len(), 1);
         assert_eq!(docs["items"][0]["id"], doc);
-        let matches = ok!("search", json!({"query":"query","source":"observation","limit":10}));
+        let matches = ok!(
+            "search",
+            json!({"query":"query","source":"observation","limit":10})
+        );
         assert_eq!(matches["results"].as_array().unwrap().len(), 3);
-        assert!(matches["results"].as_array().unwrap().iter().all(|row| row["id"] != observed[0]));
+        assert!(
+            matches["results"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|row| row["id"] != observed[0])
+        );
         assert_eq!(ok!("delete", json!({"ids":observed}))["deleted"], 3);
         assert_eq!(ok!("delete", json!({"ids":[doc]}))["deleted"], 1);
         let (rc, body) = call(&caller, "store", json!({"texts":["x"],"metadata":[{}]})).await;

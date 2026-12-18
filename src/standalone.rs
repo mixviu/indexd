@@ -59,7 +59,9 @@ enum Command {
 pub fn main() -> Result<()> {
     let cli = Cli::parse();
     let mut cfg = Config::default();
-    cfg.service.model_dir = cli.model_dir.context("set --model-dir to the local model snapshot")?;
+    cfg.service.model_dir = cli
+        .model_dir
+        .context("set --model-dir to the local model snapshot")?;
     if let Some(path) = cli.db {
         cfg.service.vectors_db = path;
     }
@@ -101,7 +103,10 @@ pub fn main() -> Result<()> {
                 Ok(())
             }
             Command::Stats => {
-                println!("{}", serde_json::to_string_pretty(&checked(engine.stats(json!({})).await)?)?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&checked(engine.stats(json!({})).await)?)?
+                );
                 Ok(())
             }
             Command::Serve { stdio: true } => serve(&engine).await,
@@ -113,7 +118,10 @@ pub fn main() -> Result<()> {
 }
 
 fn lock_database(path: &Path) -> Result<File> {
-    if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
         std::fs::create_dir_all(parent)?;
     }
     // SQLite uses byte-range locks. This separate flock keeps another CLI's
@@ -125,8 +133,12 @@ fn lock_database(path: &Path) -> Result<File> {
         .truncate(false)
         .open(path)
         .with_context(|| format!("opening {}", path.display()))?;
-    file.try_lock()
-        .with_context(|| format!("locking {} (stop any other indexd using this database)", path.display()))?;
+    file.try_lock().with_context(|| {
+        format!(
+            "locking {} (stop any other indexd using this database)",
+            path.display()
+        )
+    })?;
     Ok(file)
 }
 
@@ -140,14 +152,19 @@ fn checked(reply: Value) -> Result<Value> {
 async fn add(engine: &Engine, paths: Vec<PathBuf>) -> Result<()> {
     let mut pending = Vec::new();
     for path in paths.into_iter().rev() {
-        let absolute = path.canonicalize().with_context(|| format!("opening {}", path.display()))?;
+        let absolute = path
+            .canonicalize()
+            .with_context(|| format!("opening {}", path.display()))?;
         pending.push(absolute);
     }
     let mut indexed = 0;
     while let Some(path) = pending.pop() {
         if path.is_dir() {
             let mut children = Vec::new();
-            for entry in path.read_dir().with_context(|| format!("reading {}", path.display()))? {
+            for entry in path
+                .read_dir()
+                .with_context(|| format!("reading {}", path.display()))?
+            {
                 let entry = entry?;
                 let kind = entry.file_type()?;
                 let child = entry.path();
@@ -190,7 +207,12 @@ async fn serve(engine: &Engine) -> Result<()> {
     let limit = engine.max_request_bytes();
     loop {
         line.clear();
-        if (&mut input).take((limit + 1) as u64).read_until(b'\n', &mut line).await? == 0 {
+        if (&mut input)
+            .take((limit + 1) as u64)
+            .read_until(b'\n', &mut line)
+            .await?
+            == 0
+        {
             break;
         }
         let reply = if line.len() > limit {

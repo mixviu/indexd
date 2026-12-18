@@ -111,10 +111,16 @@ impl Default for ServiceConfig {
                 .to_string_lossy()
                 .into_owned(),
             #[cfg(feature = "mixviu")]
-            model_dir: resolve_snapshot(&snapshots()).to_string_lossy().into_owned(),
+            model_dir: resolve_snapshot(&snapshots())
+                .to_string_lossy()
+                .into_owned(),
             #[cfg(not(feature = "mixviu"))]
             vectors_db: data_home()
-                .map(|root| root.join("indexd/vectors.db").to_string_lossy().into_owned())
+                .map(|root| {
+                    root.join("indexd/vectors.db")
+                        .to_string_lossy()
+                        .into_owned()
+                })
                 .unwrap_or_default(),
             #[cfg(not(feature = "mixviu"))]
             model_dir: String::new(),

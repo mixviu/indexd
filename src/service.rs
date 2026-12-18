@@ -858,8 +858,7 @@ impl Engine {
         bytes: usize,
     ) -> serde_json::Value {
         let action = command.strip_prefix("indexd.").unwrap_or(command);
-        if !crate::commands::contains(action)
-        {
+        if !crate::commands::contains(action) {
             return serde_json::json!({"error": format!("unknown command: {command}")});
         }
         let mut object = match body {
