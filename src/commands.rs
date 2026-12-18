@@ -24,7 +24,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     ),
     (
         "indexd.update",
-        &["id", "content", "metadata"],
+        &["id", "content", "metadata", "source"],
         "Update a chunk",
         false,
     ),

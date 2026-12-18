@@ -2,7 +2,7 @@
 # Copyright 2026 Mark Constable <mc@mixviu.ai>
 [package]
 name = "indexd"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.96"
 license = "MIT OR Apache-2.0"
@@ -38,7 +38,7 @@ tokenizers = { version = "=0.23.2", default-features = false, features = ["onig"
 tokio = { version = "=1.54.1", features = ["macros", "rt", "sync", "time", "io-util", "io-std", "rt-multi-thread", "signal", "process"] }
 tracing = { version = "=0.1.44" }
 
-bus = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true, default-features = false, features = ["native"] }
+bus = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true, features = ["native"] }
 paths = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
 config = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
 logging = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }

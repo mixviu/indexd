@@ -239,8 +239,8 @@ impl Drop for QueueReservation {
 }
 
 pub(crate) enum DeferredRequeueFailure {
-    Closed(IndexJob),
-    Full { job: IndexJob, attempts: usize },
+    Closed(Box<IndexJob>),
+    Full { job: Box<IndexJob>, attempts: usize },
 }
 
 pub(crate) async fn defer_background_job(
@@ -256,13 +256,13 @@ pub(crate) async fn defer_background_job(
         match job_tx.try_send(job) {
             Ok(()) => return Ok(()),
             Err(tokio::sync::mpsc::error::TrySendError::Closed(returned)) => {
-                return Err(DeferredRequeueFailure::Closed(returned));
+                return Err(DeferredRequeueFailure::Closed(Box::new(returned)));
             }
             Err(tokio::sync::mpsc::error::TrySendError::Full(returned)) => {
                 job = returned;
                 if requeue_attempt == max_attempts {
                     return Err(DeferredRequeueFailure::Full {
-                        job,
+                        job: Box::new(job),
                         attempts: requeue_attempt,
                     });
                 }

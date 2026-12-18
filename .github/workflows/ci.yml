@@ -28,5 +28,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal --component clippy
-      - run: cargo +stable clippy --locked --all-targets ${{ matrix.flags }}
+      - run: cargo +stable clippy --locked --all-targets ${{ matrix.flags }} -- -D warnings
       - run: cargo +stable test --locked --all-targets ${{ matrix.flags }}
