@@ -2,20 +2,13 @@
 # Copyright 2026 Mark Constable <mc@mixviu.ai>
 [package]
 name = "indexd"
-version.workspace = true
-rust-version.workspace = true
+version = "0.1.1"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/mixviu/indexd"
+description = "Local semantic indexing and search with Nomic embeddings and SQLite"
 publish = false
-edition.workspace = true
-license.workspace = true
-repository.workspace = true
-description = "Semantic index daemon: local embeddings (nomic-embed-text-v1.5) and vector search over the MixViu Bus"
-
-[package.metadata.mixviu]
-component = "indexd"
-kind = "service"
-layer = "core"
-contract = "public"
-profiles = ["desktop"]
 
 [lints.clippy]
 mod_module_files = "deny"
@@ -23,30 +16,43 @@ mod_module_files = "deny"
 [[bin]]
 name = "indexd"
 path = "src/main.rs"
+required-features = ["cli"]
+
+[features]
+default = ["cli"]
+cli = ["dep:clap"]
+mixviu = ["cli", "dep:bus", "dep:paths", "dep:config", "dep:logging", "dep:buildinfo", "dep:test-broker"]
 
 [dependencies]
-paths = { path = "../../libraries/paths" }
-candle-core.workspace = true
-candle-nn.workspace = true
-candle-transformers.workspace = true
-tokenizers.workspace = true
-rusqlite.workspace = true
-sqlite-vec.workspace = true
-anyhow.workspace = true
-bus = { workspace = true, features = ["native"] }
-buildinfo.workspace = true
-config.workspace = true
-logging.workspace = true
-clap.workspace = true
-libc.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-tokio = { workspace = true, features = ["io-util", "io-std", "rt-multi-thread", "signal", "process"] }
-tracing.workspace = true
+anyhow = "1"
+candle-core = { version = "=0.11.1" }
+candle-nn = { version = "=0.11.1" }
+candle-transformers = { version = "=0.11.1" }
+clap = { version = "4", features = ["derive"], optional = true }
+libc = { version = "=0.2.189" }
+rusqlite = { version = "0.41.1", features = ["bundled"] }
+serde = { version = "=1.0.229", features = ["derive", "rc"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sqlite-vec = { version = "=0.1.9" }
+tokenizers = { version = "=0.23.2", default-features = false, features = ["onig"] }
+tokio = { version = "=1.54.1", features = ["macros", "rt", "sync", "time", "io-util", "io-std", "rt-multi-thread", "signal", "process"] }
+tracing = { version = "=0.1.44" }
+
+bus = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true, features = ["native"] }
+paths = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
+config = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
+logging = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
+buildinfo = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
+# Cargo has no optional dev-dependencies. Only MixViu tests reference this crate.
+test-broker = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
 
 [build-dependencies]
-buildinfo.workspace = true
+buildinfo = { git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010", optional = true }
 
 [dev-dependencies]
-test-broker = { path = "../../libraries/test-broker" }
-tempfile.workspace = true
+tempfile = "=3.27.0"
+
+[patch.crates-io]
+# Preserve the Bus payload-free transport logging patches from the pinned workspace.
+tungstenite_026 = { package = "tungstenite", version = "=0.26.2", git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010" }
+tungstenite_029 = { package = "tungstenite", version = "=0.29.0", git = "https://github.com/mixviu/mixviu", rev = "6eca573c95454a58148cc17099dc94688c2f6010" }

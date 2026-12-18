@@ -5,11 +5,16 @@
 use crate::*;
 
 /// Leave room for ABP routing headers and framing below both transport limits.
+#[cfg(feature = "mixviu")]
 pub const BUS_BODY_LIMIT: usize = if ::bus::MAX_MESSAGE_BYTES < ::bus::WS_MAX_FRAME_BYTES {
     ::bus::MAX_MESSAGE_BYTES
 } else {
     ::bus::WS_MAX_FRAME_BYTES
 } - 64 * 1024;
+
+// Same payload budget as the pinned Bus, independent of its transport crate.
+#[cfg(not(feature = "mixviu"))]
+pub const BUS_BODY_LIMIT: usize = 8 * 1024 * 1024 - 64 * 1024;
 
 pub(crate) const EMBEDDING_DIM: usize = 768;
 
@@ -234,8 +239,8 @@ impl Drop for QueueReservation {
 }
 
 pub(crate) enum DeferredRequeueFailure {
-    Closed(IndexJob),
-    Full { job: IndexJob, attempts: usize },
+    Closed(Box<IndexJob>),
+    Full { job: Box<IndexJob>, attempts: usize },
 }
 
 pub(crate) async fn defer_background_job(
@@ -251,13 +256,13 @@ pub(crate) async fn defer_background_job(
         match job_tx.try_send(job) {
             Ok(()) => return Ok(()),
             Err(tokio::sync::mpsc::error::TrySendError::Closed(returned)) => {
-                return Err(DeferredRequeueFailure::Closed(returned));
+                return Err(DeferredRequeueFailure::Closed(Box::new(returned)));
             }
             Err(tokio::sync::mpsc::error::TrySendError::Full(returned)) => {
                 job = returned;
                 if requeue_attempt == max_attempts {
                     return Err(DeferredRequeueFailure::Full {
-                        job,
+                        job: Box::new(job),
                         attempts: requeue_attempt,
                     });
                 }

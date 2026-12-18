@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright 2026 Mark Constable <mc@mixviu.ai>
-const REGISTRY: &str = include_str!("../../../docs/docs/spec/bus/commands.conf.mix");
+#![cfg(feature = "mixviu")]
+
+const REGISTRY: &str = include_str!("bus_registry.conf.mix");
 
 #[test]
 fn manifest_matches_registered_names_and_classes() {

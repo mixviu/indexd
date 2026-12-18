@@ -3,8 +3,11 @@
 //! Local semantic indexing engine. The transport is added separately.
 //! Uses the system allocator so idle model unload can return pages to the OS.
 
+#[cfg(feature = "mixviu")]
 pub mod bridge;
+#[cfg(feature = "mixviu")]
 pub mod bus;
+mod commands;
 pub mod config;
 mod index_file;
 mod limits;
@@ -47,8 +50,15 @@ use service::*;
 use store::*;
 use wire::*;
 
+#[cfg(feature = "mixviu")]
 mod daemon;
+#[cfg(feature = "mixviu")]
 pub use daemon::main;
+
+#[cfg(all(feature = "cli", not(feature = "mixviu")))]
+mod standalone;
+#[cfg(all(feature = "cli", not(feature = "mixviu")))]
+pub use standalone::main;
 
 /// Component version, listed by the mixd engine's `--personalities`.
 pub const COMPONENT_VERSION: &str = env!("CARGO_PKG_VERSION");

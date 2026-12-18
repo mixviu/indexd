@@ -3,11 +3,13 @@
 //! Strict-data configuration and filesystem domain policy.
 use crate::*;
 
+#[cfg(feature = "mixviu")]
 fn system_cfg_dir() -> PathBuf {
     paths::system_default(paths::Root::Etc)
         .expect("built-in system etc default")
         .join("indexd")
 }
+#[cfg(feature = "mixviu")]
 fn snapshots() -> PathBuf {
     paths::system_default(paths::Root::Var)
         .expect("built-in system var default")
@@ -102,14 +104,26 @@ pub struct ServiceConfig {
 impl Default for ServiceConfig {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "mixviu")]
             vectors_db: paths::system_default(paths::Root::Var)
                 .expect("built-in system var default")
                 .join("indexd/vectors.db")
                 .to_string_lossy()
                 .into_owned(),
+            #[cfg(feature = "mixviu")]
             model_dir: resolve_snapshot(&snapshots())
                 .to_string_lossy()
                 .into_owned(),
+            #[cfg(not(feature = "mixviu"))]
+            vectors_db: data_home()
+                .map(|root| {
+                    root.join("indexd/vectors.db")
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .unwrap_or_default(),
+            #[cfg(not(feature = "mixviu"))]
+            model_dir: String::new(),
             idle_timeout_secs: 300,
             dtype: "f16".into(),
             vindex_dtype: "f32".into(),
@@ -130,6 +144,7 @@ impl Default for ServiceConfig {
     }
 }
 
+#[cfg(feature = "mixviu")]
 fn resolve_snapshot(root: &Path) -> PathBuf {
     let dirs: Vec<_> = std::fs::read_dir(root)
         .into_iter()
@@ -143,6 +158,19 @@ fn resolve_snapshot(root: &Path) -> PathBuf {
     } else {
         root.to_path_buf()
     }
+}
+
+#[cfg(not(feature = "mixviu"))]
+fn data_home() -> Option<PathBuf> {
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute())
+                .map(|path| path.join(".local/share"))
+        })
 }
 
 impl Config {
@@ -198,6 +226,7 @@ impl Config {
     }
 }
 
+#[cfg(feature = "mixviu")]
 pub fn load_indexd_config(cli_path: Option<&Path>) -> Result<(PathBuf, Config)> {
     if let Some(path) = cli_path {
         let path = path.to_path_buf();
@@ -218,6 +247,7 @@ pub fn load_indexd_config(cli_path: Option<&Path>) -> Result<(PathBuf, Config)> 
     Ok((system_cfg_dir().join("config.conf.mix"), Config::default()))
 }
 
+#[cfg(feature = "mixviu")]
 fn load_optional(path: &Path) -> Result<Option<Config>> {
     match std::fs::metadata(path) {
         Ok(_) => ::config::load_conf_mix_path(path)
@@ -228,6 +258,7 @@ fn load_optional(path: &Path) -> Result<Option<Config>> {
     }
 }
 
+#[cfg(feature = "mixviu")]
 fn load_system_config(dir: &Path) -> Result<Option<(PathBuf, Config)>> {
     let path = dir.join("config.conf.mix");
     Ok(load_optional(&path)?.map(|cfg| (path, cfg)))
@@ -253,7 +284,7 @@ impl Domains {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mixviu"))]
 mod tests {
     use super::*;
     use crate::test_support::temp_dir;
@@ -379,6 +410,7 @@ mod path_tests {
         assert!(cfg.validate().is_err(), "broken symlinks must fail");
     }
 
+    #[cfg(feature = "mixviu")]
     #[test]
     fn default_source_policy_matches_deployed_config() {
         let deployed: Config =
@@ -410,6 +442,7 @@ mod path_tests {
         );
     }
 
+    #[cfg(feature = "mixviu")]
     #[test]
     fn explicit_config_path_is_literal() {
         let temp = temp_dir("literal-config");
@@ -422,6 +455,7 @@ mod path_tests {
         assert_eq!(cfg.schema_version, 7);
     }
 
+    #[cfg(feature = "mixviu")]
     #[test]
     fn snapshot_resolution_requires_one_directory() {
         let temp = temp_dir("snapshots");

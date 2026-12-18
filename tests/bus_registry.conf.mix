@@ -1,0 +1,13 @@
+-- SPDX-License-Identifier: MIT OR Apache-2.0
+-- indexd entries from the MixViu Bus registry at 6eca573c.
+    {name:"indexd.embed", owner:"indexd", version:"0.1.1", status:"accepted", class:"query", schema:"pending"},
+    {name:"indexd.store", owner:"indexd", version:"0.1.1", status:"accepted", class:"intent", schema:"pending"},
+    {name:"indexd.search", owner:"indexd", version:"0.1.1", status:"accepted", class:"query", schema:"pending"},
+    {name:"indexd.update", owner:"indexd", version:"0.1.1", status:"accepted", class:"intent", schema:"pending"},
+    {name:"indexd.delete", owner:"indexd", version:"0.1.1", status:"accepted", class:"intent", schema:"pending"},
+    {name:"indexd.list", owner:"indexd", version:"0.1.1", status:"accepted", class:"query", schema:"pending"},
+    {name:"indexd.feedback", owner:"indexd", version:"0.1.1", status:"accepted", class:"intent", schema:"pending"},
+    {name:"indexd.supersede", owner:"indexd", version:"0.1.1", status:"accepted", class:"intent", schema:"pending"},
+    {name:"indexd.stale", owner:"indexd", version:"0.1.1", status:"accepted", class:"query", schema:"pending"},
+    {name:"indexd.stats", owner:"indexd", version:"0.1.1", status:"accepted", class:"query", schema:"pending"},
+    {name:"indexd.index_file", owner:"indexd", version:"0.1.1", status:"accepted", class:"intent", schema:"pending"},
